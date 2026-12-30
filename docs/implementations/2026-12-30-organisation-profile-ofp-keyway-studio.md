@@ -25,14 +25,14 @@ The page keeps its structure and its rule: every status claim links to what back
 
 ## Mathematical / Statistical Details
 
-Does not apply. No number was calculated for this page. Each one stands in the README of its repository.
+Does not apply. No number was calculated for this page. Each one comes from the README, a file or the release of its repository, or from crates.io.
 
 ## Design Decisions
 
 - **The limits stand next to the news.** The page says that nobody has started a computer with a card made this way, that no real memory stick is connected to Keyway, and that the program to download was tested only with the practice stick.
 - **The new rows continue the story of the page.** The Coin: Lydian coins carried a stamp, and an OFP profile says who made it. The Goldsmith mends what is damaged. The Mint is where new ones are made.
 - **"Firmware", not "Hardware", for Keyway.** It runs on a board that anyone can buy. It is not a board of our own design.
-- **The licence sentence names the repository.** It said that documents are under CC-BY-SA-4.0 "as stated in each repository". Only `ddr4-udimm` states that. `spdr`, `keyway` and `ofp-studio` are under Apache-2.0 as a whole.
+- **The licence sentence names the repository.** It said that documents are under CC-BY-SA-4.0 "as stated in each repository". Only `ddr4-udimm` states that. The code of `spdr`, `keyway` and `ofp-studio` is under Apache-2.0. The READMEs of `keyway` and `ofp-studio` name the parts from others: a public card under MIT, and in `ofp-studio` two typefaces under the SIL Open Font License.
 - **The other rows stay as they were,** because nothing in them changed.
 
 ## Verification
