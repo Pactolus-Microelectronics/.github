@@ -48,7 +48,7 @@ An honest "I can do this part but not that one" is worth more than a general off
 
 ## Licences
 
-Hardware is under CERN-OHL-S-2.0, code under Apache-2.0 and documents under CC-BY-SA-4.0, as stated in each repository. Open Fast Profile is more open, so that everybody can build it into their own products: its specification is under CC BY 4.0, and most of its test cases are under CC0.
+The hardware design in `ddr4-udimm` is under CERN-OHL-S-2.0, and its documents are under CC-BY-SA-4.0. Code is under Apache-2.0, as stated in each repository. Open Fast Profile is more open, so that everybody can build it into their own products: its specification is under CC BY 4.0, and most of its test cases are under CC0.
 
 XMP is a trademark of Intel Corporation. EXPO and AMD are trademarks of Advanced Micro Devices, Inc. These projects aren't connected to, or approved by, Intel, AMD or JEDEC.
 

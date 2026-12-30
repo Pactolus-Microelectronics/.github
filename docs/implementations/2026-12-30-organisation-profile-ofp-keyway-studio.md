@@ -12,7 +12,7 @@ The licence sentence was also no longer true for every repository: the OFP speci
 
 | File | Change |
 |---|---|
-| `profile/README.md` | A section for the release of 30 December, three new rows in the programs table, one sentence in the `spdr` row, two points under Contributing, the licences of OFP, and the trademark notice. |
+| `profile/README.md` | A section for the release of 30 December, three new rows in the programs table, one sentence in the `spdr` row, two points under Contributing, the licences, and the trademark notice. |
 | `docs/implementations/2026-12-30-organisation-profile-ofp-keyway-studio.md` | New. This record. |
 
 ## Implementation Approach
@@ -32,15 +32,21 @@ Does not apply. No number was calculated for this page. Each one stands in the R
 - **The limits stand next to the news.** The page says that nobody has started a computer with a card made this way, that no real memory stick is connected to Keyway, and that the program to download was tested only with the practice stick.
 - **The new rows continue the story of the page.** The Coin: Lydian coins carried a stamp, and an OFP profile says who made it. The Goldsmith mends what is damaged. The Mint is where new ones are made.
 - **"Firmware", not "Hardware", for Keyway.** It runs on a board that anyone can buy. It is not a board of our own design.
+- **The licence sentence names the repository.** It said that documents are under CC-BY-SA-4.0 "as stated in each repository". Only `ddr4-udimm` states that. `spdr`, `keyway` and `ofp-studio` are under Apache-2.0 as a whole.
 - **The other rows stay as they were,** because nothing in them changed.
 
 ## Verification
 
-TO FILL IN, with what each step showed:
+Done on 2026-12-30, before the merge:
 
-1. Open https://github.com/Pactolus-Microelectronics without signing in, and confirm that the page renders and the table has six rows.
-2. Follow each link on the page, with its anchor, and confirm that it resolves.
-3. Compare each number and each status with the README of its repository.
+1. Open https://github.com/Pactolus-Microelectronics without signing in, and confirm that the page renders and the table has six rows. **Before the merge, only on the branch:** GitHub renders `profile/README.md` with one table of six rows. The page of the organisation shows only what is on `main`, so it is opened after the merge, and that result is not in this record.
+2. Follow each link on the page, with its anchor, and confirm that it resolves. **Good:** a script opened all 22 addresses of the page and of this record without signing in. Each answered 200, and each of the four anchors is a heading on its page.
+3. Compare each number and each status with the README of its repository. **One sentence was wrong and is corrected:** the licences, see Design Decisions. The rest fits:
+   - `ddr4-udimm`: 0 violations in `exports/erc.json` on 5 sheets. Decoupling, termination and the SPD device are open, and there is no layout and no board.
+   - `spdr`: version 0.1.2 on crates.io, and one module in `docs/validated-against.md`. `ffi/src/lib.rs` of `keyway` calls it to decode a card.
+   - `open-fast-profile`: 351 cases, passed by the tools in Python, Rust and C. The presentation has 32 pages.
+   - `keyway`: 500 healed blocks of 500 on 29 December 2026, on one board.
+   - `ofp-studio`: six times with the real board, on 29 and 30 December 2026. The release text says that the program to download played the show only with the practice stick.
 
 ## Related Docs
 
