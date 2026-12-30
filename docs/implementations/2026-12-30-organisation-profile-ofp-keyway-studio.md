@@ -1,0 +1,48 @@
+# Organisation profile: Open Fast Profile, Keyway and OFP Studio
+
+Date: 2026-12-30
+
+## Problem / Motivation
+
+Version 0.1.0 of `open-fast-profile`, `keyway` and `ofp-studio` was released on 2026-12-30. The profile page still listed only `ddr4-udimm`, `spdr` and the planned Silicon program, so a visitor could not find the three new projects from the organisation's front page.
+
+The licence sentence was also no longer true for every repository: the OFP specification is under CC BY 4.0, and most of its test cases are under CC0.
+
+## What Changed
+
+| File | Change |
+|---|---|
+| `profile/README.md` | A section for the release of 30 December, three new rows in the programs table, one sentence in the `spdr` row, two points under Contributing, the licences of OFP, and the trademark notice. |
+| `docs/implementations/2026-12-30-organisation-profile-ofp-keyway-studio.md` | New. This record. |
+
+## Implementation Approach
+
+The page keeps its structure and its rule: every status claim links to what backs it.
+
+- The 351 test cases link to `suite/` in `open-fast-profile`.
+- The 500 repaired blocks link to the section "Tested, and not tested" in `keyway`.
+- The six rounds with the real board link to the same section in `ofp-studio`.
+
+## Mathematical / Statistical Details
+
+Does not apply. No number was calculated for this page. Each one stands in the README of its repository.
+
+## Design Decisions
+
+- **The limits stand next to the news.** The page says that nobody has started a computer with a card made this way, that no real memory stick is connected to Keyway, and that the program to download was tested only with the practice stick.
+- **The new rows continue the story of the page.** The Coin: Lydian coins carried a stamp, and an OFP profile says who made it. The Goldsmith mends what is damaged. The Mint is where new ones are made.
+- **"Firmware", not "Hardware", for Keyway.** It runs on a board that anyone can buy. It is not a board of our own design.
+- **The other rows stay as they were,** because nothing in them changed.
+
+## Verification
+
+TO FILL IN, with what each step showed:
+
+1. Open https://github.com/Pactolus-Microelectronics without signing in, and confirm that the page renders and the table has six rows.
+2. Follow each link on the page, with its anchor, and confirm that it resolves.
+3. Compare each number and each status with the README of its repository.
+
+## Related Docs
+
+- The first version of the page: [`2026-11-16-organisation-profile.md`](2026-11-16-organisation-profile.md)
+- The releases: [`open-fast-profile`](https://github.com/Pactolus-Microelectronics/open-fast-profile/releases/tag/v0.1.0), [`keyway`](https://github.com/Pactolus-Microelectronics/keyway/releases/tag/v0.1.0), [`ofp-studio`](https://github.com/Pactolus-Microelectronics/ofp-studio/releases/tag/v0.1.0)
