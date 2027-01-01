@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Draw figures/demo.png: an example of the chart style, with invented data.
 
-Usage, from the repository root (needs matplotlib 3.8 or later, which brings fontTools with it):
+Usage, from the repository root (needs matplotlib, which brings fontTools with it; made with 3.11.2):
     python -P brand/figures/build_demo.py <output.png> [<Archivo variable font file>]
 
 Without the font file the chart uses Arial. Measured is a solid black line, simulated a dashed grey
-one, and a limit a thin black line with its name on it. Gold is only the marker of a limit that was
-passed, with words beside it.
+one, and a limit a thin black line with its name on it. Gold is only the marker of a passed test, with
+words beside it.
 """
 import math
 import os

@@ -12,10 +12,11 @@ Build outside the repository, check the result, and copy it into brand/.
 Inputs: pactolus_art.py (the locked outlines, colours and inks) and Archivo, installed in
 VectorCraft by install_fonts.py. Output: the kit in <folder>, with manifest.json. Side effects:
 none outside <folder>. The same inputs and the same VectorCraft give the same SVG files, byte for
-byte. Needs VectorCraft 0.25 or later and the standard library only.
+byte. Made with VectorCraft 0.25.1. Standard library only.
 
 Every size below is a constant. Change it here, never in an exported file.
 """
+import hashlib
 import json
 import os
 import sys
@@ -464,7 +465,7 @@ One colour, at real size, as SVG and DXF. Both are in millimetres. Don't scale t
 """ + "\n".join(rows) + """
 
 - **Smallest sizes:** `full` at 20 mm and `name` at 10 mm.
-- **Compare the thinnest stroke with your board house's smallest silkscreen line before you order.** The limits differ between houses.
+- **Compare the thinnest stroke with your board house's smallest silkscreen line before you order.** The limits differ between houses. When the stroke is thinner than the limit, take the next size, or `name`.
 - **No gold ink.** On a real module, the gold is the gold of the contacts.
 - **Not tested:** the sizes are calculated. No board carries the logo yet, and no circuit-board program has read these files.
 """)
@@ -568,7 +569,7 @@ def span(k, a, b, at, words, upright=False, side=1):
 
 
 def guide_join(k):
-    sheet(k, "construction", 1240, "The join", "C for claim, T for test. One stroke, because we don't publish one without the other.")
+    sheet(k, "construction", 1240, "The join", "We read it as claim and test: one stroke, because we don't publish one without the other.")
     m, w = SHEET["margin"], SHEET["w"] - 2 * SHEET["margin"]
     s = w / art.WIDTH
     k.logo("name", m, 270, w, "black")
@@ -689,7 +690,7 @@ def guide_gold(k):
         return x, y
 
     def button(x, y, words, colour, ink):
-        w = 290
+        w = 254
         k.rect(x, y, w, 68, colour)
         k.text(words, x + 32, y + 43, 28, ink, "SemiBold")
 
@@ -754,7 +755,7 @@ def tokens(k):
     write(k, "figures/pactolus.mplstyle", f"""# Pactolus Microelectronics chart style. Made by brand/tools/build_brand.py.
 # First line: measured, solid black. Second line: simulated, dashed grey.
 # Limit: ax.axhline(y, color="black", linewidth=0.8), with its name written on it.
-# Gold is not in this file: use it only for the marker of a limit that was passed.
+# Gold is not in this file: use it only for the marker of a passed test, with words beside it.
 font.family: sans-serif
 font.sans-serif: Archivo, Arial, DejaVu Sans
 font.size: 10
@@ -796,14 +797,16 @@ HAND = {                                           # files that people write, an
 
 
 def manifest(out, records):
-    """Write manifest.json: what each file is, its size in bytes and the colours it may use."""
+    """Write manifest.json: what each file is, its size in bytes, its fingerprint and the colours it may use."""
     files = dict(records)
     for rel, colours in HAND.items():
         if os.path.exists(os.path.join(out, *rel.split("/"))):
             files[rel] = dict(kind="demo" if rel.endswith(".png") else "text", colours=sorted(art.PALETTE[c] for c in colours))
     for rel in sorted(files):
-        files[rel] = dict(bytes=os.path.getsize(os.path.join(out, *rel.split("/"))), **{
-            a: b for a, b in files[rel].items() if a != "bytes"})
+        with open(os.path.join(out, *rel.split("/")), "rb") as f:
+            raw = f.read()
+        facts = {a: b for a, b in files[rel].items() if a not in ("bytes", "sha256")}
+        files[rel] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), **facts)
     with open(os.path.join(out, "manifest.json"), "w", encoding="utf-8", newline="\n") as f:
         f.write('{\n"name": "' + NAME + '",\n"files": {\n')
         f.write(",\n".join(f"{json.dumps(rel)}: {json.dumps(files[rel])}" for rel in sorted(files)))

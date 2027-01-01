@@ -8,21 +8,29 @@ Usage, from the repository root:
 
 It reads the finished files, and it has its own list of what must exist (expected()), so a mistake in
 the build can't excuse itself through the manifest. What it checks:
-  1. The folder, the manifest and the list below name the same files, and every size in bytes fits.
-  2. Every SVG has a title and a viewBox, no live text, picture, link, gradient, filter or opacity,
-     and only its allowed colours.
+  1. The folder, the manifest and the list below name the same files, and every size and fingerprint fits.
+  2. Every SVG shows its whole page and has the right title. It holds filled shapes only: no live text,
+     picture, link, gradient, filter, opacity or any other attribute, and only its allowed colours.
   3. Every logo in SVG, PDF, EPS and DXF is the locked artwork: each contour in its place, turning the
-     right way (so every hole is open and nothing is mirrored), and the ink within 0.05 %.
+     right way (so every hole is open and nothing is mirrored), and the ink within 0.05 %. The same goes
+     for the logos inside the templates, the header and the guide.
   4. PDF and EPS logos use pure black or white ink. Files with a real size have it, within 0.01 mm.
-  5. Every PNG has its exact size. Logos have a clear background, and everything else has none.
+  5. Every PNG has its exact size and title, and shows its drawing, compared point by point along some of
+     its rows. Logos have a clear background, and everything else has none.
   6. Gold is only in the files listed in GOLD_OK, and in no logo.
-  7. Text reaches a contrast of 4.5 : 1 and graphics 3 : 1, with two exemptions that are printed.
-  8. The name is spelled right in every title and alt text, and links in the documents lead to a file.
-  9. No file holds a path of somebody's computer.
-Exits 1 when anything fails, after printing all of it. It proves nothing about how another program
-shows the files, or about a printed or manufactured result.
+  7. The colours of the palette reach 4.5 : 1 for text and 3 : 1 for graphics, with two exemptions that
+     are printed. The tokens, the chart style and the guide name the same colours as the palette.
+  8. The name is spelled right in every title and alt text, links in the documents lead to a file, and the
+     black logo is for light pages. The licence is the one the owner chose, word for word.
+  9. No file holds a path of somebody's computer, an e-mail address or a credit to a writing tool.
+Exits 1 when anything fails, after printing all of it.
+
+What it can't see: the words inside a picture (it compares titles instead), the look of the cards apart
+from their logo, whether a sentence in the guide is true, how another program shows the files, and
+anything about a printed or manufactured result.
 """
 import base64
+import bisect
 import gzip
 import hashlib
 import json
@@ -47,9 +55,17 @@ GOLD = "#F2B600"
 MM = 72 / 25.4
 # Fingerprints of the approved outlines. They change only when the owner approves new artwork.
 LOCKED = {"NAME + LINE": "4c37a3beaa035fd88cb7b8b20c73f158351fb72d9113c78646c1816d8732b6b1", "icon": "2a43f3d1b33919e9dba3e2282175c87a6015f65b059331edfe5f18c7a66514e3", "icon at 16 px": "c43d1d020d357931009a9cd996d60ca74a1deb9e946bff5dee89516e6ddca5ac"}
-CARDS = ("organisation", "ddr4-udimm", "spdr", "open-fast-profile", "keyway", "ofp-studio")
-SHEETS = {"brand-board": (2400, 1662), "construction": (1600, 1240), "clear-space": (1600, 900),
-          "smallest-sizes": (1600, 860), "colours": (1600, 1240), "type": (1600, 1180), "gold-rule": (1600, 1260)}
+LICENCE = "32fb6544395c1208f35ac855a4b219883e1e683d189c2265e331c567eca9a7a4"     # the legal code of CC BY-ND 4.0
+CARDS = {"organisation": NAME, "ddr4-udimm": f"DDR4 UDIMM, {NAME}", "spdr": f"spdr, {NAME}",
+         "open-fast-profile": f"Open Fast Profile, {NAME}", "keyway": f"Keyway, {NAME}", "ofp-studio": f"OFP Studio, {NAME}"}
+SHEETS = {  # size, title, and the logos on it
+    "brand-board": ((2400, 1662), f"{NAME} brand board", ("full black", "full white", "name black", "name white")),
+    "construction": ((1600, 1240), f"The join, {NAME}", ("name black",)),
+    "clear-space": ((1600, 900), f"Clear space, {NAME}", ("full black", "name black")),
+    "smallest-sizes": ((1600, 860), f"Smallest sizes, {NAME}", ("full black", "name black")),
+    "colours": ((1600, 1240), f"Colours, {NAME}", ()),
+    "type": ((1600, 1180), f"Type: Archivo, {NAME}", ()),
+    "gold-rule": ((1600, 1260), f"The gold rule, {NAME}", ())}
 GOLD_OK = {"templates/website-header.svg", "tokens/pactolus.css", "tokens/tokens.json", "README.md",
            "figures/build_demo.py", "figures/demo.png", "tools/pactolus_art.py", "tools/check_brand.py"} | {
     f"guide/{s}.{x}" for s in ("brand-board", "colours", "gold-rule") for x in ("svg", "png")}
@@ -58,44 +74,55 @@ MODULE = {"#E9E9E9", "#141516", "#E2B24C", "#F2F2F2", "#2A2C2E", "#8A8D90", "#C9
 
 # ------------------------------------------------------------- what must exist
 def expected():
-    """{path: facts}. Facts: logo (which artwork), colour, mm (real width), px (size), clear (background)."""
-    e, src = {}, []
+    """{path: facts}. Facts: title, logo (which artwork), colour, mm (real width), px (size of a PNG),
+    page (size of another page), clear (background), logos (those on a larger page), at (x, y and width
+    of the logo on a card), drawing (the SVG of the same picture)."""
+    e, src = {}, {}
     for which, ratio in (("full", 1149.9 / 5426), ("name", 714 / 5426)):
         for colour in ("black", "white"):
-            s = f"pactolus-{which}-{colour}"
-            e[f"svg/{s}.svg"] = dict(logo=which, colour=colour)
+            s, f = f"pactolus-{which}-{colour}", dict(logo=which, colour=colour, title=NAME)
+            e[f"svg/{s}.svg"] = f
             for x in ("pdf", "eps"):
-                e[f"{x}/{s}.{x}"] = dict(logo=which, colour=colour, mm=100)
+                e[f"{x}/{s}.{x}"] = dict(f, mm=100)
             for w in (512, 1024, 2048, 4096):
-                e[f"png/{s}-{w}.png"] = dict(logo=which, colour=colour, px=(w, round(w * ratio)), clear=True)
-            src += [s, s + "-print"]
+                e[f"png/{s}-{w}.png"] = dict(f, px=(w, round(w * ratio)), clear=True)
+            src[s] = src[s + "-print"] = NAME
         for mm in ((20, 25, 30) if which == "full" else (10, 15, 20)):
             s = f"pactolus-{which}-{mm}mm"
             for x in ("svg", "dxf"):
-                e[f"pcb/{s}.{x}"] = dict(logo=which, colour="black", mm=mm)
-            src.append(s)
-    icon = dict(logo="icon", colour="white")
+                e[f"pcb/{s}.{x}"] = dict(logo=which, colour="black", mm=mm, title=NAME)
+            src[s] = NAME
+    icon = dict(logo="icon", colour="white", title=NAME)
     e["svg/pactolus-icon.svg"] = e["web/favicon.svg"] = icon
     e["pdf/pactolus-icon.pdf"] = e["eps/pactolus-icon.eps"] = dict(icon, mm=30)
     for stem, sizes in (("png/pactolus-icon", (64, 128, 256, 512, 1024)), ("web/favicon", (32, 48)),
                         ("web/app-icon", (180, 192, 512)), ("web/avatar", (500, 1024))):
         for w in sizes:
             e[f"{stem}-{w}.png"] = dict(icon, px=(w, w), clear=False)
-    e["web/favicon-16.png"] = dict(logo="icon16", colour="white", px=(16, 16), clear=False)
-    e["web/profile-header.svg"] = {}
-    e["web/profile-header.png"] = dict(px=(1280, 320), clear=False)
-    e["web/profile-header@2x.png"] = dict(px=(2560, 640), clear=False)
-    for c in CARDS:
-        e[f"web/social-card-{c}.png"] = dict(px=(1280, 640), clear=False, limit=10 ** 6)
-    for s, px in SHEETS.items():
-        e[f"guide/{s}.svg"], e[f"guide/{s}.png"] = {}, dict(px=px, clear=False)
-    e["templates/design-guide-cover.pdf"] = dict(page=(210, 297))
-    e["templates/website-header.svg"], e["templates/module-drawing.svg"] = {}, {}
-    e["figures/demo.png"] = dict(px=(1600, 900), clear=False)
-    src += ["pactolus-icon", "pactolus-icon-print", "favicon", "favicon-16", "avatar", "profile-header",
-            "design-guide-cover", "website-header", "module-drawing", *SHEETS, *(f"social-card-{c}" for c in CARDS)]
-    for s in src:
-        e[f"source/{s}.vectorcraft"] = {}
+    e["web/favicon-16.png"] = dict(logo="icon16", colour="white", px=(16, 16), clear=False, title=NAME)
+    header = dict(title=NAME, drawing="web/profile-header.svg")
+    e["web/profile-header.svg"] = dict(title=NAME, page=(1280, 320), logos=("full white",))
+    e["web/profile-header.png"] = dict(header, px=(1280, 320), clear=False)
+    e["web/profile-header@2x.png"] = dict(header, px=(2560, 640), clear=False)
+    for c, title in CARDS.items():
+        at = (72, 72, 400, "full") if c == "organisation" else (72, 72, 360, "name")
+        e[f"web/social-card-{c}.png"] = dict(px=(1280, 640), clear=False, limit=10 ** 6, title=title, at=at)
+        src[f"social-card-{c}"] = title
+    for s, (px, title, logos) in SHEETS.items():
+        e[f"guide/{s}.svg"] = dict(title=title, page=px, logos=logos)
+        e[f"guide/{s}.png"] = dict(title=title, px=px, clear=False, drawing=f"guide/{s}.svg")
+        src[s] = title
+    cover, site, module = (f"DDR4 UDIMM design guide, {NAME}", f"Website header, {NAME}",
+                           f"Drawing of a memory module with the {NAME} logo")
+    e["templates/design-guide-cover.pdf"] = dict(title=cover, page=(210, 297), logos=("full black",))
+    e["templates/website-header.svg"] = dict(title=site, page=(1600, 653.061), logos=("name black",))
+    e["templates/module-drawing.svg"] = dict(title=module, page=(1680, 1000), logos=("full white",))
+    e["figures/demo.png"] = dict(px=(1600, 900), clear=False, title=f"{NAME} example chart, invented data")
+    for s in ("pactolus-icon", "pactolus-icon-print", "favicon", "favicon-16", "avatar", "profile-header"):
+        src[s] = NAME
+    src.update({"design-guide-cover": cover, "website-header": site, "module-drawing": module})
+    for s, title in src.items():
+        e[f"source/{s}.vectorcraft"] = dict(title=title)
     for s in ("figures/build_demo.py", "figures/pactolus.mplstyle", "pcb/README.md", "tokens/pactolus.css", "tokens/tokens.json",
               "README.md", "LICENSE-BRAND.md", ".gitattributes", "tools/LICENSE-APACHE.txt", "tools/LICENSE-vcdriver.txt",
               "tools/build_brand.py", "tools/check_brand.py", "tools/install_fonts.py", "tools/pactolus_art.py", "tools/vcdriver.py"):
@@ -173,6 +200,67 @@ def same_shape(d, which, w):
     return sorted(set(out))
 
 
+def logos_on(shapes, names):
+    """The logos among the shapes of a page, as "full black" and so on. A logo in another colour, or one
+    that is not the artwork, has another name or none. `names`: {colour as written in the file: its name}."""
+    out = []
+    for colour, d in shapes:
+        n = d.count("M")
+        if n not in (10, 30):
+            continue
+        which = "name" if n == 10 else "full"
+        cs = contours(d, 16)
+        x0, y0 = min(box(c)[0] for c in cs), min(box(c)[1] for c in cs)
+        w = max(box(c)[2] for c in cs) - x0
+        moved = art.place(" ".join(re.findall(r"[MLCZ]|-?[0-9.]+", d)), 1, -x0, -y0)
+        if not same_shape(moved, which, w):
+            out.append(f"{which} {names.get(colour, colour)}")
+    return out
+
+
+def painted(shapes, w, ys):
+    """{y: the number of the topmost shape at the middle of each of the w pixels, 0 for none}, at heights ys."""
+    ys, cross = sorted(ys), {}
+    for n, d in enumerate(shapes, 1):
+        for c in contours(d, 16):
+            for (x0, y0), (x1, y1) in zip(c, c[1:] + c[:1]):
+                turn = 1 if y1 > y0 else -1
+                lo, hi = (y0, y1) if turn > 0 else (y1, y0)
+                for i in range(bisect.bisect_left(ys, lo), bisect.bisect_left(ys, hi)):
+                    cross.setdefault((ys[i], n), []).append((x0 + (ys[i] - y0) * (x1 - x0) / (y1 - y0), turn))
+    rows = {y: bytearray(2 * w) for y in ys}
+    for (y, n) in sorted(cross):
+        wind = 0
+        for (x, turn), (after, _) in zip(sorted(cross[y, n]), sorted(cross[y, n])[1:] + [(0, 0)]):
+            wind += turn
+            if wind:
+                a, b = (max(0, min(w, int(v + 0.5))) for v in (x, after))
+                rows[y][2 * a:2 * b] = n.to_bytes(2, "big") * max(0, b - a)
+    return {y: [v[i] << 8 | v[i + 1] for i in range(0, 2 * w, 2)] for y, v in rows.items()}
+
+
+def shows(rows, ch, w, h, shapes, colours, count=24):
+    """The share of pixels in some rows that don't show the shapes. Pixels beside an edge are left out.
+    `colours`: what each shape looks like, as bytes; the first one is the ground (None: clear)."""
+    picked = sorted({int((i + 0.5) * h / count) for i in range(count)})
+    lines = painted(shapes, w, [r + q for r in picked for q in (-0.7, 0.5, 1.7)])
+    wrong = seen = 0
+    for r in picked:
+        a, b, c = (lines[r + q] for q in (-0.7, 0.5, 1.7))
+        for x in range(1, w - 1):
+            n = b[x]
+            if a[x - 1:x + 2] == b[x - 1:x + 2] == c[x - 1:x + 2] == [n] * 3:
+                seen += 1
+                px, want = rows[r][x * ch:x * ch + ch], colours[n]
+                wrong += px[3] > 3 if want is None else (
+                    max(abs(p - q) for p, q in zip(px, want)) > 2 or (ch == 4 and px[3] < 252))
+    return wrong / max(1, seen)
+
+
+def rgb(colour):
+    return bytes(int(colour[i:i + 2], 16) for i in (1, 3, 5))
+
+
 # ------------------------------------------------------------- readers
 def svg_shapes(root):
     """[(colour, path data)] of the filled shapes. Rectangles and polygons become paths."""
@@ -222,13 +310,13 @@ def pdf_page(data):
 
 
 def dxf_shapes(text):
-    """(path data with y down, width, height, unit code) of a DXF with polylines and cubic splines."""
+    """(path data with y down, width, height, unit code, kinds of entity) of a DXF with polylines and splines."""
     v = [s.strip() for s in text.split("\n")]
     pairs = list(zip(v[0::2], v[1::2]))
     head = {name: pairs[i + 1:i + 4] for i, (code, name) in enumerate(pairs) if code == "9"}
     w, h = float(head["$EXTMAX"][0][1]), float(head["$EXTMAX"][1][1])
     d, start = "", pairs.index(("2", "ENTITIES"))
-    kind, pts = None, []
+    kind, pts, kinds = None, [], set()
     for code, val in pairs[start + 1:]:
         if code == "0":
             if kind in ("SPLINE", "LWPOLYLINE"):
@@ -238,9 +326,10 @@ def dxf_shapes(text):
             kind, pts = val, []
             if val == "ENDSEC":
                 break
+            kinds.add(val)
         elif code in ("10", "20"):
             pts.append(float(val))
-    return d, w, h, head["$INSUNITS"][0][1]
+    return d, w, h, head["$INSUNITS"][0][1], kinds
 
 
 def png_rows(data):
@@ -282,35 +371,51 @@ def png_rows(data):
 
 
 # ------------------------------------------------------------- one file
+ATTRIBUTES = {"svg": {"width", "height", "viewBox"}, "title": set(), "desc": set(), "g": {"id", "data-name"},
+              "path": {"d", "fill"}, "rect": {"x", "y", "width", "height", "fill"}, "polygon": {"points", "fill"}}
+
+
 def check_svg(rel, raw, fact, allowed):
-    text, out = raw.decode("utf-8"), []
-    root = ET.fromstring(text)
+    out, root = [], ET.fromstring(raw.decode("utf-8"))
     title = root.findtext("{http://www.w3.org/2000/svg}title") or ""
-    if NAME not in title:
+    if title != fact["title"]:
         out.append(f"the title is {title!r}")
-    if not root.get("viewBox"):
-        return out + ["no viewBox"]
-    tags = {el.tag.split("}")[-1] for el in root.iter()}
-    other = sorted(tags - {"svg", "title", "desc", "g", "path", "rect", "polygon"})
-    if other:
-        out.append(f"contains {other}")
     for el in root.iter():
-        for a in el.attrib:
-            if a.split("}")[-1] in ("href", "opacity", "fill-opacity", "stroke", "stroke-opacity", "filter", "mask", "transform", "style",
-                                    "clip-path", "class"):
-                out.append(f"has the attribute {a.split('}')[-1]}")
+        tag = el.tag.split("}")[-1]
+        if tag not in ATTRIBUTES:
+            out.append(f"contains <{tag}>")
+        elif set(el.attrib) - ATTRIBUTES[tag]:
+            out.append(f"has the attributes {sorted(set(el.attrib) - ATTRIBUTES[tag])} on <{tag}>")
+    view = [float(v) for v in root.get("viewBox", "").split()]
+    if len(view) != 4:
+        return sorted(set(out)) + ["no viewBox"]
+    x, y, w, h = view
+    if "logo" in fact:
+        ratio = {"icon": 1, "full": 1149.9 / 5426, "name": 714 / 5426}[fact["logo"]]
+    else:
+        ratio = fact["page"][1] / fact["page"][0]
+    if x or y or abs(h - w * ratio) > 0.002 or ("page" in fact and abs(w - fact["page"][0]) > 0.002):
+        out.append(f"shows the page {root.get('viewBox')!r}, which is not the whole drawing")
+    want = (fact["mm"], fact["mm"] * ratio) if "mm" in fact else (w, h)
+    unit = "mm" if "mm" in fact else ""
+    for a, v in zip(("width", "height"), want):
+        size = root.get(a, "")
+        if not re.fullmatch(r"[0-9.]+" + unit, size) or abs(float(size.removesuffix("mm")) - v) > 0.01:
+            out.append(f"is {size} {'wide' if a == 'width' else 'tall'}, not {v:g}{unit and ' mm'}")
     shapes = svg_shapes(root)
     extra = {c for c, _ in shapes} - allowed
     if extra:
         out.append(f"colours that are not allowed: {sorted(extra)}")
     if "logo" in fact:
-        w = float(root.get("viewBox").split()[2])
         out += logo_shapes(shapes, fact, w, {c: art.PALETTE[c] for c in ("black", "white")})
-    if "mm" in fact:
-        size = root.get("width", "")
-        if not size.endswith("mm") or abs(float(size[:-2]) - fact["mm"]) > 0.01:
-            out.append(f"is {size} wide, not {fact['mm']} mm")
-    return out
+    else:
+        out += page_logos(shapes, fact, {"#000000": "black", "#FFFFFF": "white"})
+    return sorted(set(out))
+
+
+def page_logos(shapes, fact, names):
+    have = logos_on(shapes, names)
+    return [] if sorted(have) == sorted(fact["logos"]) else [f"holds the logos {sorted(have)}, not {sorted(fact['logos'])}"]
 
 
 def logo_shapes(shapes, fact, w, colours):
@@ -335,6 +440,8 @@ def check_print(rel, raw, fact):
         text = pdf_page(raw)
         if re.search(rb"/(Font|XObject|Shading|Pattern|ColorSpace)\b", raw):
             out.append("holds a font, a picture or a shading")
+        if re.search(rb"/(Rotate|CropBox|UserUnit|Annots)\b", raw):
+            out.append("turns, crops or scales the page, or has notes on it")
     else:
         if not raw.startswith(b"%!PS-Adobe"):
             return ["starts with a preview picture"]
@@ -343,7 +450,9 @@ def check_print(rel, raw, fact):
         title = re.search(r"%%Title: \((.*)\)", ps).group(1)
         text = ps[ps.index("VCdict begin\nq"):].split("\nend\n")[0].split("\n", 1)[1]
     w, h = float(page[2]) / MM, float(page[3]) / MM
-    if NAME not in title:
+    if [float(v) for v in page[:2]] != [0, 0]:
+        out.append("the page doesn't start at 0, 0")
+    if title != fact["title"]:
         out.append(f"the title is {title!r}")
     shapes, bad = ps_shapes(text)
     out += bad
@@ -351,62 +460,83 @@ def check_print(rel, raw, fact):
     extra = {c for c, _ in shapes} - set(ink.values())
     if extra:
         out.append(f"inks that are not pure black or white: {sorted(extra, key=str)}")
-    if "page" in fact and max(abs(w - fact["page"][0]), abs(h - fact["page"][1])) > 0.01:
-        out.append(f"the page is {w:.3f} x {h:.3f} mm")
+    if "page" in fact:
+        if max(abs(w - fact["page"][0]), abs(h - fact["page"][1])) > 0.01:
+            out.append(f"the page is {w:.3f} x {h:.3f} mm")
+        out += page_logos(shapes, fact, {v: k for k, v in ink.items()})
     if "mm" in fact:
-        if abs(w - fact["mm"]) > 0.01:
-            out.append(f"is {w:.3f} mm wide, not {fact['mm']}")
+        ratio = {"icon": 1, "full": 1149.9 / 5426, "name": 714 / 5426}[fact["logo"]]
+        if abs(w - fact["mm"]) > 0.01 or abs(h - fact["mm"] * ratio) > 0.01:
+            out.append(f"is {w:.3f} x {h:.3f} mm, not {fact['mm']} x {fact['mm'] * ratio:.3f}")
         out += logo_shapes(shapes, fact, w * MM, ink)
     return out
 
 
 def check_dxf(raw, fact):
-    d, w, h, unit = dxf_shapes(raw.decode("latin-1"))
+    d, w, h, unit, kinds = dxf_shapes(raw.decode("latin-1"))
     out = [] if unit == "4" else [f"unit code {unit}, and 4 is millimetres"]
-    if abs(w - fact["mm"]) > 0.01:
-        out.append(f"is {w:.3f} mm wide, not {fact['mm']}")
+    if kinds - {"SPLINE", "LWPOLYLINE", "HATCH"}:
+        out.append(f"holds more than outlines: {sorted(kinds - {'SPLINE', 'LWPOLYLINE', 'HATCH'})}")
+    tall = fact["mm"] * (1149.9 if fact["logo"] == "full" else 714) / 5426
+    if abs(w - fact["mm"]) > 0.01 or abs(h - tall) > 0.01:
+        out.append(f"is {w:.3f} mm wide and {h:.3f} tall, not {fact['mm']} and {tall:.3f}")
     return out + same_shape(d, fact["logo"], w)
 
 
-def check_png(rel, raw, fact):
+def check_png(folder, rel, raw, fact):
     w, h = struct.unpack(">II", raw[16:24])
     if (w, h) != tuple(fact["px"]):
         return [f"is {w} x {h} px, not {fact['px'][0]} x {fact['px'][1]}"]
     out = [f"has {len(raw)} bytes, more than {fact['limit']}"] if len(raw) >= fact.get("limit", 1e12) else []
+    title = re.search(rb"tEXtTitle\x00(.*?)....(?:tEXt|pHYs|IDAT|iTXt|zTXt)", raw[:3000], re.S)
+    size = struct.unpack(">I", raw[title.start() - 4:title.start()])[0] - 6 if title else 0
+    title = raw[title.start() + 10:title.start() + 10 + size].decode("latin-1") if title else ""
+    if title != fact["title"]:
+        out.append(f"the title is {title!r}")
     _, _, ch, rows = png_rows(raw)
     alpha = [r[3::4] for r in rows] if ch == 4 else None
     solid = alpha is None or all(a.count(255) == w for a in alpha)
-    if not fact["clear"] and not solid:
-        out.append("has a clear background")
+    if fact["clear"] == solid:
+        out.append("has no clear background" if solid else "has a clear background")
     if rel not in GOLD_OK and not all(r[0::ch] == r[1::ch] == r[2::ch] for r in rows):
         out.append("holds a colour, and may hold only black, white and grey")
+    if all(r == rows[0] for r in rows):
+        out.append("shows nothing")
+    black, white = b"\0\0\0", b"\xff\xff\xff"
+    if "drawing" in fact:                          # the same picture as its SVG
+        root = ET.parse(os.path.join(folder, *fact["drawing"].split("/"))).getroot()
+        k, shapes = w / float(root.get("viewBox").split()[2]), svg_shapes(root)
+        ds = [art.place(" ".join(re.findall(r"[MLCZ]|-?[0-9.]+", d)), k) for _, d in shapes]
+        off = shows(rows, ch, w, h, ds, [white] + [rgb(c) for c, _ in shapes])
+        if off > 0.001:
+            out.append(f"is not the picture in {fact['drawing']}: {100 * off:.1f} % of the points differ")
+    if "at" in fact:                               # the logo of a card, and something written under it
+        x, y, wide, which = fact["at"]
+        x0, y0, x1, y1 = art.BOX[which]
+        d, _, tall = art.art(which, wide / (x1 - x0), 0, 0)
+        crop = [r[x * ch:(x + wide) * ch] for r in rows[y:y + int(tall)]]
+        if shows(crop, ch, wide, int(tall), [d], [black, white]) > 0.001:
+            out.append("the white logo is not in its place")
+        if not any(max(r) > 250 for r in rows[y + int(tall) + 40:]):
+            out.append("has no words under the logo")
     if "logo" not in fact:
         return out
-    if fact["clear"]:
-        if solid:
-            return out + ["has no clear background"]
-        level = 255 if fact["colour"] == "white" else 0
-        if any(v != level for r, a in zip(rows, alpha) for v, q in zip(r[0::4], a) if q == 255):
-            out.append(f"the logo is not {fact['colour']}")
-        cover = sum(map(sum, alpha)) / 255
-    else:
-        cover = sum(sum(r[0::ch]) for r in rows) / 255
-    d = artwork(fact["logo"], w)
+    d, ink = artwork(fact["logo"], w), white if fact["colour"] == "white" else black
+    off = shows(rows, ch, w, h, [d], [None if fact["clear"] else black, ink])
+    if off > 0.001:
+        out.append(f"is not the {fact['colour']} artwork: {100 * off:.1f} % of the points differ")
     cs = contours(d)
+    cover = sum(map(sum, alpha if fact["clear"] and not solid else [r[0::ch] for r in rows])) / 255
     want = abs(sum(map(area, cs)))
     if abs(cover / want - 1) > (0.03 if w <= 64 else 0.005):
         out.append(f"the ink covers {100 * (cover / want - 1):+.2f} % against the artwork")
-    sign = sum(map(area, cs))
-    for c in cs:
-        if area(c) * sign < 0:
-            x0, y0, x1, y1 = box(c)
-            x, y = int((x0 + x1) / 2), int(y0 + (y1 - y0) * 0.6)
-            if (alpha[y][x] if fact["clear"] else rows[y][x * ch]) > 60:
-                out.append("a hole is filled")
     return out
 
 
+# In two halves each, so that this file doesn't find itself.
 PRIVATE = re.compile(rb"[A-Za-z]:[\\/]+" + rb"Users\b|App" + rb"Data|/home/" + rb"\w|/Users/" + rb"\w")
+CREDIT = re.compile("co-authored" + "-by|generated" + " with|chat" + "gpt|clau" + "de|copi" + "lot", re.I)
+EMAIL = re.compile(r"[\w.+-]+@(?!2x\b)[\w-]+\.\w+")
 
 
 def unpacked(rel, raw):
@@ -445,10 +575,11 @@ def check_file(job):
         elif ext == "dxf":
             out = check_dxf(raw, fact)
         elif ext == "png":
-            out = check_png(rel, raw, fact)
+            out = check_png(folder, rel, raw, fact)
         elif ext == "vectorcraft":
-            if NAME.encode() not in gzip.decompress(raw):
-                out.append("the title doesn't hold the name")
+            title = re.search(rb'"title":"([^"]*)"', gzip.decompress(raw)).group(1).decode("utf-8")
+            if title != fact["title"]:
+                out.append(f"the title is {title!r}")
         else:
             text = raw.decode("utf-8")
             if "\r" in text:
@@ -457,6 +588,9 @@ def check_file(job):
                 out.append("names the gold, and is not in GOLD_OK")
             if re.search("[\u0130\u0131]", text):
                 out.append("holds a dotted capital I or a dotless i")
+            if CREDIT.search(text) or EMAIL.search(text):
+                out.append("holds an e-mail address or a credit to a writing tool")
+            out += check_values(rel, text)
             if ext == "md":
                 out += check_words(os.path.join(folder, *rel.split("/")), text)
         if any(PRIVATE.search(part) for part in unpacked(rel, raw)):
@@ -464,6 +598,41 @@ def check_file(job):
     except Exception as e:                         # a file that can't be read is a failure, never a skip
         out.append(f"can't be read: {type(e).__name__} {e}")
     return rel, out
+
+
+def check_values(rel, text):
+    """The values that a text repeats from the artwork module, and the licence."""
+    p, out = art.PALETTE, []
+    inks = {n: [round(100 * v[q]) for q in "cmyk"] for n, v in art.INK.items()}
+    if rel == "tokens/pactolus.css":
+        have = dict(re.findall(r"--pactolus-([a-z-]+): (#\w+);", text))
+        if have != {("signal-gold" if n == "gold" else n): v for n, v in p.items()}:
+            out.append("names other colours than the palette")
+    elif rel == "tokens/tokens.json":
+        data = json.loads(text)
+        if data["name"] != NAME or data["colour"] != p or data["inkCmykPercent"] != inks:
+            out.append("has another name, other colours or other inks than the artwork module")
+    elif rel == "figures/pactolus.mplstyle":
+        have = re.findall(r"^([a-z.]*color|[a-z.]*facecolor): (\w+)$", text, re.M)
+        ground = {"figure.facecolor", "savefig.facecolor", "axes.facecolor"}
+        if len(have) != 8 or any(v != ("FFFFFF" if n in ground else "000000") for n, v in have) or \
+                "cycler('color', ['000000', '444444']) + cycler('linestyle', ['-', '--'])" not in text:
+            out.append("is not black and grey on white")
+    elif rel == "README.md":
+        have = {n.lower().replace("signal ", ""): (v, i) for n, v, i in re.findall(r"^\| \**([\w ]+?)\** \| `(#\w+)` \| ([^|]+?) \|", text, re.M)}
+        if have != {n: (v, " / ".join(map(str, inks[n])) if n in inks else "Screen only") for n, v in p.items()}:
+            out.append("has a colour table that is not the palette")
+        if set(re.findall(r"\bCC BY[\w-]*", text)) != {"CC BY-ND"}:
+            out.append("names another licence than CC BY-ND")
+    elif rel == "pcb/README.md":
+        for which, mm, thin in re.findall(r"`pactolus-(\w+)-(\d+)mm` \|.*\| ([\d.]+) mm \|$", text, re.M):
+            if abs(art.THINNEST["line" if which == "full" else "name"] * int(mm) / art.WIDTH - float(thin)) > 6e-4:
+                out.append(f"has a wrong thinnest stroke for {which} at {mm} mm")
+    elif rel == "LICENSE-BRAND.md":
+        head, _, legal = text.partition("```text\n")
+        if hashlib.sha256(legal.encode()).hexdigest() != LICENCE or "**Creative Commons Attribution-NoDerivatives 4.0 International**" not in head:
+            out.append("is not the licence CC BY-ND 4.0, word for word")
+    return out
 
 
 def check_words(path, text):
@@ -474,6 +643,8 @@ def check_words(path, text):
             out.append(f"alt text without the name: {alt!r}")
     if len(re.findall(r"<img\b", text)) != len(re.findall(r'<img[^>]*\balt="', text)):
         out.append("a picture without alt text")
+    if re.search(r'dark\)" srcset="[^"]*-black\.|<img src="[^"]*-white\.', text):
+        out.append("the black logo is on dark pages, or the white one on light pages")
     for wrong in re.findall(r"(?i)\bpa[ck]to[l]+us\s+micro\w*", text):
         if wrong != NAME:
             out.append(f"the name is spelled {wrong!r}")
@@ -507,6 +678,9 @@ def check(folder, pool, cache, say=print):
         if hashlib.sha256(text.encode()).hexdigest() != LOCKED[what]:
             fails.append(f"tools/pactolus_art.py: the locked artwork was changed ({what})")
     want = expected()
+    with open(os.path.join(HERE, "pactolus_art.py"), "rb") as f, open(os.path.join(folder, "tools", "pactolus_art.py"), "rb") as g:
+        if f.read() != g.read():                   # this check uses its own copy
+            fails.append("tools/pactolus_art.py is not the one this check uses")
     have = {os.path.relpath(os.path.join(d, f), folder).replace(os.sep, "/")
             for d, sub, files in os.walk(folder) for f in files}
     have.discard("manifest.json")
@@ -532,7 +706,10 @@ def check(folder, pool, cache, say=print):
         if colours - palette:
             fails.append(f"{rel}: the manifest allows colours outside the palette: {sorted(colours - palette)}")
         with open(p, "rb") as f:
-            key = (rel, hashlib.sha256(f.read()).hexdigest(), tuple(sorted(colours)))
+            finger = hashlib.sha256(f.read()).hexdigest()
+        if entry and entry["sha256"] != finger:
+            fails.append(f"{rel} was changed after the manifest was written")
+        key = (rel, finger, tuple(sorted(colours)))
         jobs.append((key, (folder, rel, want[rel], colours)))
     todo = [(k, j) for k, j in jobs if k not in cache]
     for (k, _), (_, out) in zip(todo, pool.map(check_file, [j for _, j in todo], chunksize=1)):
@@ -599,6 +776,24 @@ def repaint(raw, colour):
     return png_write(w, h, [b"".join(bytes(colour) + r[i + 3:i + 4] for i in range(0, 4 * w, 4)) for r in rows])
 
 
+def mirrored(raw):
+    w, h, ch, rows = png_rows(raw)
+    return png_same(raw, w, h, [b"".join(r[i:i + ch] for i in range(ch * (w - 1), -1, -ch)) for r in rows], ch)
+
+
+def upside_down(raw):
+    w, h, ch, rows = png_rows(raw)
+    return png_same(raw, w, h, rows[::-1], ch)
+
+
+def png_same(raw, w, h, rows, ch):
+    """A PNG with other pixels and the same title."""
+    new = png_write(w, h, rows if ch == 4 else [b"".join(bytes(r[i:i + 3]) + b"\xff" for i in range(0, 3 * w, 3)) for r in rows])
+    a = raw.index(b"tEXtTitle") - 4
+    size = struct.unpack(">I", raw[a:a + 4])[0]
+    return new[:33] + raw[a:a + 12 + size] + new[33:]
+
+
 def on_white(raw):
     w, h, _, rows = png_rows(raw)
     return png_write(w, h, [b"".join(bytes([255 - a] * 3 + [255]) for a in r[3::4]) for r in rows])
@@ -628,14 +823,31 @@ FAULTS = (  # what, file, change (None deletes the file), words that the report 
         re.search(rb' d="([^"]+)"', b).group(1), art.place(art.NAME[:art.NAME.index("M576")], 0.5, 100, 430).encode()), "2 contours"),
     ("a stretched logo (SVG)", "svg/pactolus-icon.svg", lambda b: re.sub(
         rb' d="([^"]+)"', lambda m: b' d="' + stretched(m.group(1).decode()).encode() + b'"', b), "out of place"),
+    ("a mirrored logo (PNG)", "png/pactolus-name-white-512.png", mirrored, "is not the white artwork"),
+    ("an avatar upside down", "web/avatar-500.png", upside_down, "is not the white artwork"),
+    ("a cropped logo (SVG)", "svg/pactolus-full-white.svg", lambda b: b.replace(b'viewBox="0 0 2048', b'viewBox="0 0 1500'), "not the whole drawing"),
+    ("a hidden logo (SVG)", "svg/pactolus-name-black.svg", lambda b: b.replace(b"<path ", b'<path display="none" '), "has the attributes"),
+    ("a gold logo in the website header", "templates/website-header.svg", lambda b: re.sub(
+        rb'(<path d="[^"]{2000,}" fill=")#000000', rb"\1#F2B600", b, count=1), "holds the logos ['name #F2B600']"),
+    ("a card with the picture of another", "web/social-card-spdr.png", "web/social-card-keyway.png", "the title is 'Keyway"),
+    ("a guide picture that is not its drawing", "guide/type.png", upside_down, "is not the picture in"),
+    ("a source of another file", "source/favicon.vectorcraft", "source/type.vectorcraft", "the title is 'Type"),
+    ("a turned page (PDF)", "pdf/pactolus-icon.pdf", lambda b: b.replace(b"/MediaBox", b"/Rotate 90/MediaBox"), "turns, crops"),
+    ("words on a circuit-board file (DXF)", "pcb/pactolus-name-15mm.dxf", lambda b: re.sub(
+        rb"(ENTITIES\r?\n)", rb"\1  0\n" + rb"TEXT\n  1\nhello\n", b), "more than outlines"),
+    ("a wrong token", "tokens/pactolus.css", lambda b: b.replace(b"#444444", b"#555555"), "other colours"),
+    ("another licence", "LICENSE-BRAND.md", lambda b: b.replace(b"NoDerivatives", b"ShareAlike"), "is not the licence"),
+    ("a wrong thinnest stroke", "pcb/README.md", lambda b: b.replace(b"0.145 mm", b"0.158 mm"), "wrong thinnest stroke"),
+    ("black and white logos swapped", "README.md", lambda b: b.replace(b'srcset="svg/pactolus-full-white', b'srcset="svg/pactolus-full-black'), "on dark pages"),
+    ("an e-mail address", "README.md", lambda b: b + b"\nsomebody" + b"@example.org\n", "an e-mail address"),
     ("a wrong name in a title", "svg/pactolus-full-white.svg", lambda b: b.replace(b"<title>Pactolus M", b"<title>Paktolus M"), "the title is"),
-    ("live text", "templates/website-header.svg", lambda b: b.replace(b"</svg>", b'<text x="9" y="9">hi</text></svg>'), "contains ['text']"),
+    ("live text", "templates/website-header.svg", lambda b: b.replace(b"</svg>", b'<text x="9" y="9">hi</text></svg>'), "contains <text>"),
     ("a path of a computer", "pcb/README.md", lambda b: b + b"\nC:/" + b"Users/somebody\n", "path of somebody"),
 )
 
 
 def self_test(folder, pool):
-    """Plant each fault in a copy, tell the manifest the new size, and see that the check finds it."""
+    """Plant each fault in a copy, tell the manifest its new size and fingerprint, and see that the check finds it."""
     cache, bad = {}, 0
     with tempfile.TemporaryDirectory() as tmp:
         kit = os.path.join(tmp, "brand")
@@ -662,7 +874,7 @@ def self_test(folder, pool):
                 with open(p, "wb") as f:
                     f.write(new)
                 data = json.loads(listed)
-                data["files"][rel]["bytes"] = len(new)
+                data["files"][rel].update(bytes=len(new), sha256=hashlib.sha256(new).hexdigest())
                 with open(man, "w", encoding="utf-8") as f:
                     json.dump(data, f)
             found = [s for s in check(kit, pool, cache, say=lambda s: None) if s.startswith(rel) and words in s]

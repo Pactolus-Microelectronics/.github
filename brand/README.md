@@ -7,7 +7,7 @@
 
 *Open hardware, tested before it is trusted.*
 
-Everything here was drawn by [one script](tools/build_brand.py) and can be checked by [another](tools/check_brand.py). You may share these files unchanged, with credit: see [the licence](LICENSE-BRAND.md).
+One script [draws the brand files](tools/build_brand.py), and another [checks them](tools/check_brand.py). You may share these files unchanged, with credit: see [the licence](LICENSE-BRAND.md).
 
 ![Pactolus Microelectronics brand board: the logo in black and white, the icon, the colours, the typeface and the test states](guide/brand-board.png)
 
@@ -17,13 +17,13 @@ Everything here was drawn by [one script](tools/build_brand.py) and can be check
 |---|---|
 | Put the logo on a web page or a slide | [`svg/pactolus-full-black.svg`](svg/pactolus-full-black.svg), or [white](svg/pactolus-full-white.svg) on black |
 | Use it in a small or wide place | [`svg/pactolus-name-black.svg`](svg/pactolus-name-black.svg), or [white](svg/pactolus-name-white.svg) |
-| Use it in a program that takes no SVG | [`png/`](png), 512 to 4096 px wide, with a clear background |
+| Use it in a program that takes no SVG | [`png/`](png), 512 to 4096 px wide, with a clear background. Set the width after you place it: some programs show it very large at first |
 | Print it | [`pdf/`](pdf) or [`eps/`](eps). Black is one ink |
 | Put it on a circuit board | [`pcb/`](pcb), at real size, as SVG and DXF |
 | Set an avatar, an app icon or a favicon | [`web/`](web) |
 | Set the picture that a link to a repository shows | [`web/`](web), one `social-card` for each repository |
 | Style a web page or a chart | [`tokens/`](tokens) and [`figures/`](figures) |
-| Start a document cover or a website header | [`templates/`](templates) |
+| Start a cover or a website header for one of our own projects | [`templates/`](templates) |
 | Open the drawing itself | [`source/`](source), for VectorCraft |
 
 ## The logo
@@ -134,11 +134,12 @@ They differ in shape as well as in colour, so they also work in black and white.
 - **The name** is "Pactolus Microelectronics" the first time, and then "Pactolus". Capitals belong to the logo.
 - **Never turn the name into capitals by program.** With Turkish language rules, the letter i becomes a capital with a dot, and the name is then spelled wrong. Use the logo file.
 - **The tagline** is "Open hardware, tested before it is trusted.", with its comma and its full stop.
+- **No ™ or ® signs.** Nothing is registered.
 - **The voice** is plain, short and exact. Say what was tested, and what was not.
 
 ## Charts
 
-[`figures/pactolus.mplstyle`](figures/pactolus.mplstyle) is a style for matplotlib. Measured is a solid black line, simulated a dashed grey one, and a limit a thin black line with its name on it. Gold is only the marker of a limit that was passed.
+[`figures/pactolus.mplstyle`](figures/pactolus.mplstyle) is a style for matplotlib. Measured is a solid black line, simulated a dashed grey one, and a limit a thin black line with its name on it. Gold is only the marker of a passed test, with words beside it.
 
 ![Pactolus Microelectronics example chart with invented data: a measured and a simulated line stay under a limit](figures/demo.png)
 
@@ -156,7 +157,7 @@ To see that the check can fail, let it plant faults in a copy. It must find ever
 python -I brand/tools/check_brand.py --self-test
 ```
 
-Building needs [VectorCraft](https://github.com/storytold/vectorcraft) 0.25 or later. Install the typeface once, then build into a folder outside the repository with a short path:
+Building needs [VectorCraft](https://github.com/storytold/vectorcraft). This kit was made with version 0.25.1 on Windows 11. Install the typeface once, then build into a folder outside the repository with a short path:
 
 ```
 python -I brand/tools/install_fonts.py <folder with the Archivo file>

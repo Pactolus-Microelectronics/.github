@@ -25,7 +25,7 @@ BOX = {                            # x0, y0, x1, y1 of the ink, overshoots inclu
     "join": (1346, -700, 2606, 7),
 }
 CLEAR = 350                        # clear space on every side: half the capital height of NAME
-THINNEST = {"name": 106, "line": 43}   # thinnest stroke, for print and circuit board limits
+THINNEST = {"name": 106, "line": 39.4}   # thinnest stroke: the bars of the A and of the R. For print and circuit boards
 
 PALETTE = {
     "black": "#000000", "white": "#FFFFFF", "gold": "#F2B600",
