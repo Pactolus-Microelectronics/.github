@@ -114,7 +114,7 @@
 "tools/LICENSE-APACHE.txt": {"bytes": 10174, "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594", "kind": "text", "colours": []},
 "tools/LICENSE-vcdriver.txt": {"bytes": 1084, "sha256": "be5f9d0392bf7235fe24d674d6b81e877b79aade026b5fd80d9cf2a9c88a14bf", "kind": "text", "colours": []},
 "tools/build_brand.py": {"bytes": 40866, "sha256": "693a29d092e6aa7da397fdb878eb27f7496268898f565ff17f7d5e24859b3779", "kind": "text", "colours": []},
-"tools/check_brand.py": {"bytes": 47938, "sha256": "c5fa0f25f1c0c7d8d09890fcab1053fd4bfe6f8aeae956752f86bb1278c42b65", "kind": "text", "colours": ["#000000", "#444444", "#D9D9D9", "#F2B600", "#F4F4F4", "#FFFFFF"]},
+"tools/check_brand.py": {"bytes": 48836, "sha256": "97fb0d3153165d07dad22f58543d2deecbab02c3fa448645212413afd6687437", "kind": "text", "colours": ["#000000", "#444444", "#D9D9D9", "#F2B600", "#F4F4F4", "#FFFFFF"]},
 "tools/install_fonts.py": {"bytes": 2121, "sha256": "de057d3d520772bc034df46a134c9d78bdbacf0bba674157b2c09e66632ee2c3", "kind": "text", "colours": []},
 "tools/pactolus_art.py": {"bytes": 14710, "sha256": "a077aeba15f45a0127843989258e3a22656893da3e74a4d4c50f94f4db609b2a", "kind": "text", "colours": ["#000000", "#444444", "#D9D9D9", "#F2B600", "#F4F4F4", "#FFFFFF"]},
 "tools/vcdriver.py": {"bytes": 5632, "sha256": "75af9e343ce31217df41007faf24e78ebcdd41f33988d9d9298dab89c0bbd258", "kind": "text", "colours": []},

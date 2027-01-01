@@ -29,7 +29,7 @@ The organisation has no logo, no avatar and no social cards, and each repository
 The pattern comes from two earlier kits of the same author (SuperconducTED and the Cassandra Collective): one script draws everything, one script checks everything, and a manifest lists every file.
 
 1. **The artwork is data.** `brand/tools/pactolus_art.py` holds the approved outlines. Every script places, scales and colours them, and none of them changes them.
-2. **`brand/tools/build_brand.py` draws every file** in VectorCraft's headless engine. Its contract:
+2. **`brand/tools/build_brand.py` draws every brand file** in VectorCraft's headless engine. Only the example chart has its own script, which uses matplotlib. Its contract:
    - inputs: the artwork module, the constants at the top of the script, and the typeface Archivo installed in VectorCraft;
    - output: one folder with the whole kit and `manifest.json`;
    - side effects: none outside that folder;
@@ -71,10 +71,10 @@ Run on 1 January 2027 with VectorCraft 0.25.1 on Windows 11 (build 26300) and Py
 
 1. **The engine draws the locked artwork correctly.** A proof script, run before anything was built, drew the logos, exported them and read them back: 53 checks, 0 problems.
 2. **The kit passes its check:** `python -I brand/tools/check_brand.py` reads 135 files (7.5 MB) and reports "All checks passed."
-3. **The check can fail:** `python -I brand/tools/check_brand.py --self-test` found 31 of 31 planted faults. Among them are a gold logo (in SVG, PNG, PDF and EPS), a filled hole, a wrong size and a missing file.
+3. **The check can fail:** `python -I brand/tools/check_brand.py --self-test` found 32 of 32 planted faults. Among them are a gold logo (in SVG, PNG, PDF and EPS), a filled hole, a wrong size and a missing file.
 4. **Building again gives the same drawings.** In builds made at different times, all SVG and DXF files and the tokens were the same, byte for byte. PNG, PDF, EPS and source files differ, because VectorCraft writes the time into them. Their pixels and drawings were the same.
 5. **The templates match the approved pictures.** The cover was measured: every line of text within 2 px, on a page 765 px wide. The website header and the module drawing were laid over the approved picture and compared by eye.
-6. **A separate check, with its own code,** compared the logo with the approved outlines and pictures: they are the same. It also planted 27 faults of its own, and the first version of the check missed 26 of them. It found the wrong thinnest stroke too. The check was then made stricter: it now compares pictures with their drawings, looks at the logos inside the templates, and compares titles, tokens and the licence.
+6. **A separate check, with its own code,** compared the logo with the approved outlines and pictures: they are the same. It also planted 27 faults of its own, and the first version of the check missed 26 of them. It found the wrong thinnest stroke too. The check was then made stricter: it now compares pictures with their drawings, looks at the logos inside the templates, and compares titles, colours and the licence. All 27 faults were then planted again, and all were found. What the check still can't see, such as missing words in a template, is listed at the top of `check_brand.py`.
 7. **The logo on the organisation page** uses the same code as the page of the Cassandra Collective, where it shows correctly.
 8. **The font installer** ran without a problem. Archivo was already installed, so the copying itself was not tested with this script.
 

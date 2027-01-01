@@ -22,12 +22,15 @@ the build can't excuse itself through the manifest. What it checks:
      are printed. The tokens, the chart style and the guide name the same colours as the palette.
   8. The name is spelled right in every title and alt text, links in the documents lead to a file, and the
      black logo is for light pages. The licence is the one the owner chose, word for word.
-  9. No file holds a path of somebody's computer, an e-mail address or a credit to a writing tool.
+  9. No file holds a path of somebody's computer, also not inside its compressed parts. No text file and
+     no SVG holds an e-mail address or a credit to a writing tool.
 Exits 1 when anything fails, after printing all of it.
 
-What it can't see: the words inside a picture (it compares titles instead), the look of the cards apart
-from their logo, whether a sentence in the guide is true, how another program shows the files, and
-anything about a printed or manufactured result.
+What it can't see: the words in a picture, a template or a guide sheet, also when they are missing (it
+compares titles instead); the look of the cards apart from their logo; what the example chart shows; the
+type and spacing values in the tokens; whether a sentence in the guide is true; how another program shows
+the files; and anything about a printed or manufactured result. The fingerprints in the manifest show
+when such a file was changed after the build, but not when it was built wrong.
 """
 import base64
 import bisect
@@ -570,6 +573,8 @@ def check_file(job):
     try:
         if ext == "svg":
             out = check_svg(rel, raw, fact, allowed)
+            if CREDIT.search(raw.decode("utf-8")) or EMAIL.search(raw.decode("utf-8")):
+                out.append("holds an e-mail address or a credit to a writing tool")
         elif ext in ("pdf", "eps"):
             out = check_print(rel, raw, fact)
         elif ext == "dxf":
@@ -726,6 +731,9 @@ def check(folder, pool, cache, say=print):
         with open(page, encoding="utf-8") as f:
             text = f.read()
         fails += [f"profile/README.md {o}" for o in check_words(page, text)]
+        if not re.match(r'<picture>\s*<source [^>]*srcset="\.\./brand/svg/pactolus-full-white\.svg">\s*'
+                        r'<img src="\.\./brand/svg/pactolus-full-black\.svg"', text):
+            fails.append("profile/README.md doesn't start with the logo")
         say("the organisation page was checked too")
     else:
         say("no organisation page beside this folder: not checked")
@@ -840,6 +848,7 @@ FAULTS = (  # what, file, change (None deletes the file), words that the report 
     ("a wrong thinnest stroke", "pcb/README.md", lambda b: b.replace(b"0.145 mm", b"0.158 mm"), "wrong thinnest stroke"),
     ("black and white logos swapped", "README.md", lambda b: b.replace(b'srcset="svg/pactolus-full-white', b'srcset="svg/pactolus-full-black'), "on dark pages"),
     ("an e-mail address", "README.md", lambda b: b + b"\nsomebody" + b"@example.org\n", "an e-mail address"),
+    ("an e-mail address (SVG)", "web/favicon.svg", lambda b: b.replace(b"</desc>", b" somebody" + b"@example.org</desc>"), "an e-mail address"),
     ("a wrong name in a title", "svg/pactolus-full-white.svg", lambda b: b.replace(b"<title>Pactolus M", b"<title>Paktolus M"), "the title is"),
     ("live text", "templates/website-header.svg", lambda b: b.replace(b"</svg>", b'<text x="9" y="9">hi</text></svg>'), "contains <text>"),
     ("a path of a computer", "pcb/README.md", lambda b: b + b"\nC:/" + b"Users/somebody\n", "path of somebody"),
