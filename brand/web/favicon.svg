@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+  <title>Pactolus Microelectronics</title>
+  <desc>The icon for browser tabs and apps.</desc>
+  <g id="Layer_1" data-name="Layer 1">
+    <rect x="0" y="0" width="512" height="512" fill="#000000"/>
+    <path d="M284.078 279.007 C278.43 341.847 247.01 365.17 173.235 365.17 C91.066 365.17 61.44 336.239 61.44 256 C61.44 175.761 91.066 146.83 173.235 146.83 L450.56 146.83 L450.56 184.507 L372.736 184.507 L372.736 363.008 L318.383 363.008 L318.383 184.507 L173.235 184.507 C132.738 184.507 115.793 205.597 115.793 256 C115.793 306.403 132.738 327.493 173.235 327.493 C206.912 327.493 224.302 312.907 229.203 279.007 Z" fill="#ffffff"/>
+  </g>
+</svg>

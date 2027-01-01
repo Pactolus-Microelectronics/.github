@@ -1,0 +1,31 @@
+# Pactolus Microelectronics chart style. Made by brand/tools/build_brand.py.
+# First line: measured, solid black. Second line: simulated, dashed grey.
+# Limit: ax.axhline(y, color="black", linewidth=0.8), with its name written on it.
+# Gold is not in this file: use it only for the marker of a passed test, with words beside it.
+font.family: sans-serif
+font.sans-serif: Archivo, Arial, DejaVu Sans
+font.size: 10
+text.color: 000000
+figure.facecolor: FFFFFF
+figure.dpi: 100
+savefig.facecolor: FFFFFF
+savefig.dpi: 200
+svg.hashsalt: pactolus
+axes.facecolor: FFFFFF
+axes.edgecolor: 000000
+axes.linewidth: 0.8
+axes.spines.top: False
+axes.spines.right: False
+axes.labelcolor: 000000
+axes.titlelocation: left
+axes.titlesize: 13
+axes.titlepad: 12
+axes.axisbelow: True
+axes.prop_cycle: cycler('color', ['000000', '444444']) + cycler('linestyle', ['-', '--'])
+lines.linewidth: 1.8
+lines.dashed_pattern: 4, 2.5
+xtick.color: 000000
+ytick.color: 000000
+xtick.direction: out
+ytick.direction: out
+legend.frameon: False

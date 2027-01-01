@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/svg/pactolus-full-white.svg">
+  <img src="../brand/svg/pactolus-full-black.svg" alt="Pactolus Microelectronics" width="360">
+</picture>
+
 # Pactolus Microelectronics
 
 *Open hardware, tested before it is trusted.*
