@@ -1,0 +1,28 @@
+/* Pactolus Microelectronics: design tokens. Made by brand/tools/build_brand.py. */
+:root {
+  --pactolus-black: #000000;
+  --pactolus-white: #FFFFFF;
+  --pactolus-signal-gold: #F2B600;
+  --pactolus-grey: #444444;
+  --pactolus-rule: #D9D9D9;
+  --pactolus-paper: #F4F4F4;
+  --pactolus-font: "Archivo", Arial, sans-serif;
+  --pactolus-title-weight: 700;
+  --pactolus-title-tracking: -0.02em;
+  --pactolus-title-line-height: 1.05;
+  --pactolus-heading-weight: 600;
+  --pactolus-heading-tracking: 0em;
+  --pactolus-heading-line-height: 1.25;
+  --pactolus-text-weight: 400;
+  --pactolus-text-tracking: 0em;
+  --pactolus-text-line-height: 1.45;
+  --pactolus-label-weight: 500;
+  --pactolus-label-tracking: 0em;
+  --pactolus-label-line-height: 1.3;
+  --pactolus-space-1: 8px;
+  --pactolus-space-2: 16px;
+  --pactolus-space-3: 24px;
+  --pactolus-space-4: 36px;
+  --pactolus-space-5: 72px;
+  --pactolus-clear-space: 6.45%; /* of the logo's width, on every side */
+}

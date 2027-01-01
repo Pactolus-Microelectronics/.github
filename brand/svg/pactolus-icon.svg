@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Pactolus Microelectronics</title>
+  <desc>The icon: the joined C and T, white on black.</desc>
+  <g id="Layer_1" data-name="Layer 1">
+    <rect x="0" y="0" width="1024" height="1024" fill="#000000"/>
+    <path d="M568.157 558.015 C556.86 683.695 494.02 730.34 346.47 730.34 C182.131 730.34 122.88 672.478 122.88 512 C122.88 351.522 182.131 293.66 346.47 293.66 L901.12 293.66 L901.12 369.014 L745.472 369.014 L745.472 726.016 L636.765 726.016 L636.765 369.014 L346.47 369.014 C265.477 369.014 231.587 411.193 231.587 512 C231.587 612.807 265.477 654.986 346.47 654.986 C413.824 654.986 448.604 625.814 458.406 558.015 Z" fill="#ffffff"/>
+  </g>
+</svg>
